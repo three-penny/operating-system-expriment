@@ -26,6 +26,13 @@ unsafe impl Sync for UserStack {}
 static KERNEL_STACK: KernelStack = KernelStack(UnsafeCell::new([0; KERNEL_STACK_SIZE]));
 static USER_STACK: UserStack = UserStack(UnsafeCell::new([0; USER_STACK_SIZE]));
 
+pub fn is_user_buffer(start: usize, end: usize) -> bool {
+    let app_end = APP_BASE_ADDRESS + APP_SIZE_LIMIT;
+    let stack_start = USER_STACK.0.get() as usize;
+    let stack_end = stack_start + USER_STACK_SIZE;
+    (start >= APP_BASE_ADDRESS && end <= app_end) || (start >= stack_start && end <= stack_end)
+}
+
 impl KernelStack {
     fn top(&self) -> usize {
         self.0.get() as usize + KERNEL_STACK_SIZE

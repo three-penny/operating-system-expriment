@@ -1,7 +1,11 @@
 mod context;
 
 use core::arch::global_asm;
-use riscv::register::{scause::{self, Exception, Trap}, stvec, stvec::TrapMode, stval};
+use riscv::register::{
+    scause::{self, Exception, Trap},
+    stval, stvec,
+    stvec::TrapMode,
+};
 
 use crate::batch::run_next_app;
 use crate::syscall::syscall;
@@ -24,11 +28,14 @@ pub fn trap_handler(context: &mut TrapContext) -> &mut TrapContext {
     match cause.cause() {
         Trap::Exception(Exception::UserEnvCall) => {
             context.sepc += 4;
-            context.x[10] = syscall(context.x[17], [context.x[10], context.x[11], context.x[12]])
-                as usize;
+            context.x[10] =
+                syscall(context.x[17], [context.x[10], context.x[11], context.x[12]]) as usize;
         }
         Trap::Exception(Exception::StoreFault | Exception::StorePageFault) => {
-            println!("[kernel] PageFault in application, core dumped (stval={:#x}).", value);
+            println!(
+                "[kernel] PageFault in application, core dumped (stval={:#x}).",
+                value
+            );
             run_next_app();
         }
         Trap::Exception(Exception::IllegalInstruction) => {
