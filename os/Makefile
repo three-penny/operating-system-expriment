@@ -49,6 +49,7 @@ verify: build
 	@grep -q 'IllegalInstruction in application' target/$(TARGET)/$(MODE)/qemu-output.txt
 	@grep -q 'PageFault in application' target/$(TARGET)/$(MODE)/qemu-output.txt
 	@grep -q 'Test power OK!' target/$(TARGET)/$(MODE)/qemu-output.txt
+	@grep -q 'Fibonacci(20) = 6765' target/$(TARGET)/$(MODE)/qemu-output.txt
 	@grep -q 'All applications completed!' target/$(TARGET)/$(MODE)/qemu-output.txt
 	@echo 'EXPERIMENT 3 CHECKS PASSED'
 

@@ -26,18 +26,28 @@ fn insert_app_data(app_dir: &Path, target_dir: &Path, out_dir: &Path) -> Result<
         .collect();
     apps.sort();
     if apps.is_empty() {
-        return Err(std::io::Error::new(std::io::ErrorKind::NotFound, "no user applications found"));
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            "no user applications found",
+        ));
     }
 
     let mut output = File::create(out_dir.join("link_app.S"))?;
-    writeln!(output, ".align 3\n.section .data\n.global _num_app\n_num_app:\n    .quad {}", apps.len())?;
+    writeln!(
+        output,
+        ".align 3\n.section .data\n.global _num_app\n_num_app:\n    .quad {}",
+        apps.len()
+    )?;
     for index in 0..apps.len() {
         let binary = target_dir.join(format!("{}.bin", apps[index]));
         println!("cargo:rerun-if-changed={}", binary.display());
         if !binary.is_file() {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::NotFound,
-                format!("{} is missing; build user applications first", binary.display()),
+                format!(
+                    "{} is missing; build user applications first",
+                    binary.display()
+                ),
             ));
         }
         writeln!(output, "    .quad app_{index}_start")?;
@@ -46,7 +56,10 @@ fn insert_app_data(app_dir: &Path, target_dir: &Path, out_dir: &Path) -> Result<
 
     for (index, app) in apps.iter().enumerate() {
         let binary = target_dir.join(format!("{app}.bin"));
-        let escaped = binary.to_string_lossy().replace('\\', "\\\\").replace('"', "\\\"");
+        let escaped = binary
+            .to_string_lossy()
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"");
         writeln!(
             output,
             "\n.section .data\n.global app_{index}_start\n.global app_{index}_end\napp_{index}_start:\n    .incbin \"{escaped}\"\napp_{index}_end:"

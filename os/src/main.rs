@@ -3,50 +3,34 @@
 
 #[macro_use]
 mod console;
+mod batch;
 mod lang_items;
 mod sbi;
+mod syscall;
+mod trap;
 
 use core::arch::global_asm;
 
 global_asm!(include_str!("entry.asm"));
+global_asm!(include_str!(concat!(env!("OUT_DIR"), "/link_app.S")));
 
 fn clear_bss() {
-    extern "C" {
+    unsafe extern "C" {
         fn sbss();
         fn ebss();
     }
     let start = sbss as *const () as usize;
     let end = ebss as *const () as usize;
-    for addr in start..end {
-        unsafe { (addr as *mut u8).write_volatile(0) };
+    for address in start..end {
+        unsafe { (address as *mut u8).write_volatile(0) };
     }
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn rust_main() -> ! {
-    extern "C" {
-        fn stext();
-        fn etext();
-        fn srodata();
-        fn erodata();
-        fn sdata();
-        fn edata();
-        fn sbss();
-        fn ebss();
-        fn boot_stack();
-        fn boot_stack_top();
-    }
-
     clear_bss();
-    println!(".text [{:#x}, {:#x})", stext as *const () as usize, etext as *const () as usize);
-    println!(".rodata [{:#x}, {:#x})", srodata as *const () as usize, erodata as *const () as usize);
-    println!(".data [{:#x}, {:#x})", sdata as *const () as usize, edata as *const () as usize);
-    println!(
-        "boot_stack [{:#x}, {:#x})",
-        boot_stack as *const () as usize,
-        boot_stack_top as *const () as usize
-    );
-    println!(".bss [{:#x}, {:#x})", sbss as *const () as usize, ebss as *const () as usize);
-    println!("Hello, world!");
-    panic!("Shutdown machine!");
+    println!("[Kernel] Hello, world!");
+    trap::init();
+    batch::init();
+    batch::run_next_app();
 }
