@@ -12,7 +12,7 @@ pub fn sys_write(fd: usize, buffer: *const u8, len: usize) -> isize {
         .checked_add(len)
         .expect("sys_write buffer address overflow");
     assert!(
-        crate::batch::is_user_buffer(buffer_start, buffer_end),
+        crate::loader::is_user_buffer(crate::task::current_task_id(), buffer_start, buffer_end),
         "sys_write buffer is outside application memory and user stack"
     );
     let bytes = unsafe { core::slice::from_raw_parts(buffer, len) };
