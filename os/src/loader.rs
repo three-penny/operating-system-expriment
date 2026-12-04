@@ -30,7 +30,10 @@ pub fn get_num_app() -> usize {
         fn _num_app();
     }
     let count = unsafe { (_num_app as *const () as *const usize).read_volatile() };
-    assert!((1..=MAX_APP_NUM).contains(&count), "invalid application count: {count}");
+    assert!(
+        (1..=MAX_APP_NUM).contains(&count),
+        "invalid application count: {count}"
+    );
     count
 }
 
@@ -39,20 +42,31 @@ pub fn load_apps() {
         fn _num_app();
         fn ekernel();
     }
-    assert!((ekernel as *const () as usize) <= APP_BASE_ADDRESS, "kernel overlaps application slots");
+    assert!(
+        (ekernel as *const () as usize) <= APP_BASE_ADDRESS,
+        "kernel overlaps application slots"
+    );
     let num_app = get_num_app();
     let table = _num_app as *const () as *const usize;
     let starts = unsafe { core::slice::from_raw_parts(table.add(1), num_app + 1) };
-    println!("[kernel] num_app = {num_app}");
+    println!("[kernel] num_app = {}", num_app);
     for i in 0..num_app {
-        let length = starts[i + 1].checked_sub(starts[i]).expect("invalid app boundaries");
-        assert!(length > 0 && length <= APP_SIZE_LIMIT, "invalid app size: {length}");
+        let length = starts[i + 1]
+            .checked_sub(starts[i])
+            .expect("invalid app boundaries");
+        assert!(
+            length > 0 && length <= APP_SIZE_LIMIT,
+            "invalid app size: {length}"
+        );
         let base = get_base_i(i);
         unsafe {
             core::ptr::write_bytes(base as *mut u8, 0, APP_SIZE_LIMIT);
             core::ptr::copy_nonoverlapping(starts[i] as *const u8, base as *mut u8, length);
         }
-        println!("[kernel] Loaded app_{i} at {base:#x} ({length} bytes)");
+        println!(
+            "[kernel] Loaded app_{} at {:#x} ({} bytes)",
+            i, base, length
+        );
     }
     // Instruction fetch must observe the code copied above.
     unsafe { asm!("fence.i", options(nostack)) };

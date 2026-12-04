@@ -39,7 +39,10 @@ lazy_static! {
         }
         TaskManager {
             num_app,
-            inner: RefCell::new(TaskManagerInner { tasks, current_task: 0 }),
+            inner: RefCell::new(TaskManagerInner {
+                tasks,
+                current_task: 0,
+            }),
         }
     };
 }
@@ -80,7 +83,9 @@ impl TaskManager {
             drop(inner);
             unsafe { __switch(current_ptr, next_ptr) };
         } else {
-            assert!(inner.tasks[..self.num_app].iter().all(|t| t.task_status == TaskStatus::Exited));
+            assert!(inner.tasks[..self.num_app]
+                .iter()
+                .all(|t| t.task_status == TaskStatus::Exited));
             drop(inner);
             println!("[kernel] All applications completed!");
             crate::sbi::shutdown();

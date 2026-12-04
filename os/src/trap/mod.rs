@@ -7,8 +7,8 @@ use riscv::register::{
     stvec::TrapMode,
 };
 
-use crate::batch::run_next_app;
 use crate::syscall::syscall;
+use crate::task::exit_current_and_run_next;
 
 global_asm!(include_str!("trap.S"));
 
@@ -31,16 +31,23 @@ pub fn trap_handler(context: &mut TrapContext) -> &mut TrapContext {
             context.x[10] =
                 syscall(context.x[17], [context.x[10], context.x[11], context.x[12]]) as usize;
         }
-        Trap::Exception(Exception::StoreFault | Exception::StorePageFault) => {
+        Trap::Exception(
+            Exception::StoreFault
+            | Exception::StorePageFault
+            | Exception::LoadFault
+            | Exception::LoadPageFault
+            | Exception::InstructionFault
+            | Exception::InstructionPageFault,
+        ) => {
             println!(
                 "[kernel] PageFault in application, core dumped (stval={:#x}).",
                 value
             );
-            run_next_app();
+            exit_current_and_run_next();
         }
         Trap::Exception(Exception::IllegalInstruction) => {
             println!("[kernel] IllegalInstruction in application, core dumped.");
-            run_next_app();
+            exit_current_and_run_next();
         }
         _ => panic!("Unsupported trap {:?}, stval = {value:#x}!", cause.cause()),
     }

@@ -31,6 +31,7 @@ fn insert_app_data(app_dir: &Path, target_dir: &Path, out_dir: &Path) -> Result<
             "no user applications found",
         ));
     }
+    assert!(apps.len() <= 4, "lab4 supports at most four applications");
 
     let mut output = File::create(out_dir.join("link_app.S"))?;
     writeln!(
@@ -50,6 +51,11 @@ fn insert_app_data(app_dir: &Path, target_dir: &Path, out_dir: &Path) -> Result<
                 ),
             ));
         }
+        let size = fs::metadata(&binary)?.len();
+        assert!(
+            (1..=0x20000).contains(&size),
+            "invalid application image size: {size}"
+        );
         writeln!(output, "    .quad app_{index}_start")?;
     }
     writeln!(output, "    .quad app_{}_end", apps.len() - 1)?;

@@ -33,7 +33,7 @@ __alltraps:
     call trap_handler
 
 __restore:
-    mv sp, a0
+    # Both trap return and first __switch enter with sp at TrapContext.
     ld t0, 32*8(sp)
     ld t1, 33*8(sp)
     ld t2, 2*8(sp)

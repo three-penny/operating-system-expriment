@@ -35,23 +35,11 @@ build: kernel
 
 run: build
 	@test -f $(BOOTLOADER) || { echo 'Missing teacher-provided ../bootloader/opensbi.bin' >&2; exit 2; }
-	qemu-system-riscv64 -machine virt -nographic -bios $(BOOTLOADER) \
+	qemu-system-riscv64 -machine virt -smp 1 -nographic -bios $(BOOTLOADER) \
 		-device loader,file=$(KERNEL_BIN),addr=$(KERNEL_ENTRY_PA)
 
 verify: build
-	@rust-readobj -h $(KERNEL_ELF) | tee target/$(TARGET)/$(MODE)/elf-header.txt
-	@grep -Eiq 'Entry:[[:space:]]*0x0*80200000' target/$(TARGET)/$(MODE)/elf-header.txt
-	@test -s $(KERNEL_BIN)
-	@test -f $(BOOTLOADER) || { echo 'Missing teacher-provided ../bootloader/opensbi.bin; QEMU check skipped' >&2; exit 2; }
-	@set -o pipefail; timeout 30s qemu-system-riscv64 -machine virt -nographic -bios $(BOOTLOADER) \
-		-device loader,file=$(KERNEL_BIN),addr=$(KERNEL_ENTRY_PA) 2>&1 | tee target/$(TARGET)/$(MODE)/qemu-output.txt
-	@grep -q 'Hello, world!' target/$(TARGET)/$(MODE)/qemu-output.txt
-	@grep -q 'IllegalInstruction in application' target/$(TARGET)/$(MODE)/qemu-output.txt
-	@grep -q 'PageFault in application' target/$(TARGET)/$(MODE)/qemu-output.txt
-	@grep -q 'Test power OK!' target/$(TARGET)/$(MODE)/qemu-output.txt
-	@grep -q 'Fibonacci(20) = 6765' target/$(TARGET)/$(MODE)/qemu-output.txt
-	@grep -q 'All applications completed!' target/$(TARGET)/$(MODE)/qemu-output.txt
-	@echo 'EXPERIMENT 3 CHECKS PASSED'
+	python3 ../lab4/verify.py
 
 disasm: kernel
 	$(OBJDUMP) -d $(KERNEL_ELF)

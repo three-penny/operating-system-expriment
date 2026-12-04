@@ -3,10 +3,12 @@
 
 #[macro_use]
 mod console;
-mod batch;
+mod config;
 mod lang_items;
+mod loader;
 mod sbi;
 mod syscall;
+mod task;
 mod trap;
 
 use core::arch::global_asm;
@@ -30,7 +32,8 @@ fn clear_bss() {
 pub extern "C" fn rust_main() -> ! {
     clear_bss();
     println!("[Kernel] Hello, world!");
+    println!("[kernel] Lab4 cooperative OS | 24301048 余欣泽");
     trap::init();
-    batch::init();
-    batch::run_next_app();
+    loader::load_apps();
+    task::run_first_task();
 }
