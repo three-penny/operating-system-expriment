@@ -8,10 +8,10 @@ OBJDUMP := rust-objdump --arch-name=riscv64
 OBJCOPY := rust-objcopy --binary-architecture=riscv64
 
 .DEFAULT_GOAL := build
-.PHONY: help build env kernel clean disasm run verify
+.PHONY: help build env user kernel clean disasm run verify
 
 help:
-	@printf '%s\n' 'make build   - build ELF and raw kernel binary' \
+	@printf '%s\n' 'make build   - build user applications, ELF, and raw kernel binary' \
 	              'make kernel  - build the release ELF' \
 	              'make run     - build and launch with OpenSBI in QEMU' \
 	              'make verify  - check ELF entry, binary, and boot output' \
@@ -24,7 +24,10 @@ env:
 	@rustup component list --installed | grep -q '^llvm-tools ' || rustup component add llvm-tools-preview
 	@command -v rust-objcopy >/dev/null || cargo install cargo-binutils
 
-kernel:
+user:
+	$(MAKE) -C ../user build
+
+kernel: user
 	cargo build --release
 
 build: kernel
@@ -43,8 +46,11 @@ verify: build
 	@set -o pipefail; timeout 30s qemu-system-riscv64 -machine virt -nographic -bios $(BOOTLOADER) \
 		-device loader,file=$(KERNEL_BIN),addr=$(KERNEL_ENTRY_PA) 2>&1 | tee target/$(TARGET)/$(MODE)/qemu-output.txt
 	@grep -q 'Hello, world!' target/$(TARGET)/$(MODE)/qemu-output.txt
-	@grep -q 'Panicked at' target/$(TARGET)/$(MODE)/qemu-output.txt
-	@echo 'EXPERIMENT 2 CHECKS PASSED'
+	@grep -q 'IllegalInstruction in application' target/$(TARGET)/$(MODE)/qemu-output.txt
+	@grep -q 'PageFault in application' target/$(TARGET)/$(MODE)/qemu-output.txt
+	@grep -q 'Test power OK!' target/$(TARGET)/$(MODE)/qemu-output.txt
+	@grep -q 'All applications completed!' target/$(TARGET)/$(MODE)/qemu-output.txt
+	@echo 'EXPERIMENT 3 CHECKS PASSED'
 
 disasm: kernel
 	$(OBJDUMP) -d $(KERNEL_ELF)
