@@ -1,0 +1,13 @@
+use core::panic::PanicInfo;
+
+#[panic_handler]
+fn panic_handler(info: &PanicInfo<'_>) -> ! {
+    if let Some(location) = info.location() {
+        println!("Panicked at {}:{} {}", location.file(), location.line(), info.message());
+    } else {
+        println!("Panicked: {}", info.message());
+    }
+    loop {
+        core::hint::spin_loop();
+    }
+}
