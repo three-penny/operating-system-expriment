@@ -1,0 +1,5 @@
+**/target/
+bootloader/
+**/__pycache__/
+*.pyc
+**/logs/
