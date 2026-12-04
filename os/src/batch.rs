@@ -1,4 +1,5 @@
 use core::arch::asm;
+use core::cell::UnsafeCell;
 
 use lazy_static::lazy_static;
 use spin::Mutex;
@@ -13,17 +14,21 @@ const USER_STACK_SIZE: usize = 4096 * 2;
 const KERNEL_STACK_SIZE: usize = 4096 * 2;
 
 #[repr(align(4096))]
-struct KernelStack([u8; KERNEL_STACK_SIZE]);
+struct KernelStack(UnsafeCell<[u8; KERNEL_STACK_SIZE]>);
 
 #[repr(align(4096))]
-struct UserStack([u8; USER_STACK_SIZE]);
+struct UserStack(UnsafeCell<[u8; USER_STACK_SIZE]>);
 
-static KERNEL_STACK: KernelStack = KernelStack([0; KERNEL_STACK_SIZE]);
-static USER_STACK: UserStack = UserStack([0; USER_STACK_SIZE]);
+// The batch kernel runs on one hart and accesses each stack sequentially.
+unsafe impl Sync for KernelStack {}
+unsafe impl Sync for UserStack {}
+
+static KERNEL_STACK: KernelStack = KernelStack(UnsafeCell::new([0; KERNEL_STACK_SIZE]));
+static USER_STACK: UserStack = UserStack(UnsafeCell::new([0; USER_STACK_SIZE]));
 
 impl KernelStack {
     fn top(&self) -> usize {
-        self.0.as_ptr() as usize + KERNEL_STACK_SIZE
+        self.0.get() as usize + KERNEL_STACK_SIZE
     }
 
     fn push_context(&self, context: TrapContext) -> *mut TrapContext {
@@ -35,7 +40,7 @@ impl KernelStack {
 
 impl UserStack {
     fn top(&self) -> usize {
-        self.0.as_ptr() as usize + USER_STACK_SIZE
+        self.0.get() as usize + USER_STACK_SIZE
     }
 }
 
@@ -56,7 +61,11 @@ impl AppManager {
         let raw = unsafe { core::slice::from_raw_parts(table.add(1), num_app + 1) };
         let mut app_start = [0; MAX_APP_NUM + 1];
         app_start[..=num_app].copy_from_slice(raw);
-        Self { num_app, current_app: 0, app_start }
+        Self {
+            num_app,
+            current_app: 0,
+            app_start,
+        }
     }
 
     fn print_info(&self) {
@@ -98,8 +107,15 @@ pub fn run_next_app() -> ! {
         }
     };
     let app_len = end - start;
-    assert!(app_len <= APP_SIZE_LIMIT, "application image is too large: {app_len} bytes");
-    println!("[kernel] Loading app_{} ({} bytes)", APP_MANAGER.lock().current_app - 1, app_len);
+    assert!(
+        app_len <= APP_SIZE_LIMIT,
+        "application image is too large: {app_len} bytes"
+    );
+    println!(
+        "[kernel] Loading app_{} ({} bytes)",
+        APP_MANAGER.lock().current_app - 1,
+        app_len
+    );
 
     unsafe {
         asm!("fence.i", options(nostack));
