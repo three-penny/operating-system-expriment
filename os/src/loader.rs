@@ -2,6 +2,8 @@ use core::arch::asm;
 use core::cell::UnsafeCell;
 
 use crate::config::*;
+use crate::task::TaskContext;
+use crate::trap::TrapContext;
 
 #[repr(align(4096))]
 struct KernelStack(UnsafeCell<[u8; KERNEL_STACK_SIZE]>);
@@ -64,4 +66,17 @@ pub fn is_user_buffer(app_id: usize, start: usize, end: usize) -> bool {
     let stack = USER_STACK[app_id].0.get() as usize;
     (start >= base && end <= base + APP_SIZE_LIMIT)
         || (start >= stack && end <= stack + USER_STACK_SIZE)
+}
+
+pub fn init_app_cx(app_id: usize) -> usize {
+    assert!(app_id < get_num_app());
+    let kernel_top = KERNEL_STACK[app_id].0.get() as usize + KERNEL_STACK_SIZE;
+    let user_top = USER_STACK[app_id].0.get() as usize + USER_STACK_SIZE;
+    let trap_ptr = (kernel_top - core::mem::size_of::<TrapContext>()) as *mut TrapContext;
+    let task_ptr = (trap_ptr as usize - core::mem::size_of::<TaskContext>()) as *mut TaskContext;
+    unsafe {
+        trap_ptr.write(TrapContext::app_init_context(get_base_i(app_id), user_top));
+        task_ptr.write(TaskContext::goto_restore());
+    }
+    task_ptr as usize
 }
