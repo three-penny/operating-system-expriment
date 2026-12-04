@@ -6,7 +6,11 @@ pub mod console;
 mod lang_items;
 mod syscall;
 
-pub use syscall::{sys_exit, sys_write};
+pub use syscall::{sys_exit, sys_write, sys_yield};
+
+pub fn yield_() -> isize {
+    sys_yield()
+}
 
 pub fn write(fd: usize, buffer: &[u8]) -> isize {
     sys_write(fd, buffer)

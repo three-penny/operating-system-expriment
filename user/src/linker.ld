@@ -27,6 +27,7 @@ SECTIONS
         *(.sbss .sbss.*)
         end_bss = .;
     }
+    ASSERT(end_bss <= BASE_ADDRESS + 0x20000, "application exceeds its 128 KiB slot")
     /DISCARD/ : {
         *(.eh_frame)
         *(.debug*)

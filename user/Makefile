@@ -11,7 +11,7 @@ OBJCOPY := rust-objcopy --binary-architecture=riscv64
 .PHONY: build elf binary clean
 
 elf:
-	cargo build --release --bins
+	python3 build.py
 
 binary: elf
 	@set -e; for elf in $(ELFS); do $(OBJCOPY) $$elf --strip-all -O binary $$elf.bin; done
