@@ -8,6 +8,11 @@ mod syscall;
 
 pub use syscall::{sys_exit, sys_write, sys_yield};
 
+/// Milliseconds from the platform timer epoch, not calendar time.
+pub fn get_time() -> isize {
+    syscall::sys_get_time()
+}
+
 pub fn yield_() -> isize {
     sys_yield()
 }
