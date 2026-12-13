@@ -2,13 +2,14 @@ mod context;
 
 use core::arch::global_asm;
 use riscv::register::{
-    scause::{self, Exception, Trap},
-    stval, stvec,
+    scause::{self, Exception, Interrupt, Trap},
+    sie, stval, stvec,
     stvec::TrapMode,
 };
 
 use crate::syscall::syscall;
-use crate::task::exit_current_and_run_next;
+use crate::task::{current_task_id, exit_current_and_run_next, suspend_current_and_run_next};
+use crate::timer::{record_interrupt, set_next_trigger};
 
 global_asm!(include_str!("trap.S"));
 
@@ -19,6 +20,10 @@ pub fn init() {
         fn __alltraps();
     }
     unsafe { stvec::write(__alltraps as *const () as usize, TrapMode::Direct) };
+}
+
+pub fn enable_timer_interrupt() {
+    unsafe { sie::set_stimer() };
 }
 
 #[unsafe(no_mangle)]
@@ -48,6 +53,12 @@ pub fn trap_handler(context: &mut TrapContext) -> &mut TrapContext {
         Trap::Exception(Exception::IllegalInstruction) => {
             println!("[kernel] IllegalInstruction in application, core dumped.");
             exit_current_and_run_next();
+        }
+        Trap::Interrupt(Interrupt::SupervisorTimer) => {
+            // An interrupt resumes the interrupted instruction: do not advance sepc.
+            set_next_trigger();
+            record_interrupt(current_task_id());
+            suspend_current_and_run_next();
         }
         _ => panic!("Unsupported trap {:?}, stval = {value:#x}!", cause.cause()),
     }

@@ -10,7 +10,7 @@ struct KernelStack(UnsafeCell<[u8; KERNEL_STACK_SIZE]>);
 #[repr(align(4096))]
 struct UserStack(UnsafeCell<[u8; USER_STACK_SIZE]>);
 
-// Single hart, cooperative scheduling: only the running task uses its stacks.
+// Single hart, no nested kernel interrupts: each task owns its saved stacks.
 // UnsafeCell keeps writable stack memory out of immutable Rust storage.
 unsafe impl Sync for KernelStack {}
 unsafe impl Sync for UserStack {}

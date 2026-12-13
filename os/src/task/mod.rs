@@ -22,8 +22,9 @@ struct TaskManagerInner {
     current_task: usize,
 }
 
-// Only one hart enters this kernel, with no timer preemption. Never hold a
-// RefCell borrow across __switch: another task may enter the scheduler.
+// Single hart; S-mode interrupts stay disabled while executing kernel code.
+// Timer interrupts preempt U-mode only. Never hold a RefCell borrow across
+// __switch: another task may enter the scheduler.
 unsafe impl Sync for TaskManager {}
 
 lazy_static! {
@@ -87,6 +88,7 @@ impl TaskManager {
                 .iter()
                 .all(|t| t.task_status == TaskStatus::Exited));
             drop(inner);
+            crate::timer::print_statistics(self.num_app);
             println!("[kernel] All applications completed!");
             crate::sbi::shutdown();
         }

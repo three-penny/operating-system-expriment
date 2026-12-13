@@ -33,8 +33,10 @@ fn clear_bss() {
 pub extern "C" fn rust_main() -> ! {
     clear_bss();
     println!("[Kernel] Hello, world!");
-    println!("[kernel] Lab4 cooperative OS | 24301048 余欣泽");
+    println!("[kernel] Lab5 preemptive OS | 24301048 余欣泽");
     trap::init();
     loader::load_apps();
+    trap::enable_timer_interrupt();
+    timer::set_next_trigger();
     task::run_first_task();
 }

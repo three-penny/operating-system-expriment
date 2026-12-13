@@ -12,6 +12,8 @@ impl TrapContext {
         let mut status: usize;
         unsafe { asm!("csrr {}, sstatus", out(reg) status, options(nomem, nostack)) };
         status &= !(1 << 8); // SPP=0 selects U-mode when __restore executes sret.
+        status &= !(1 << 1); // Keep SIE=0 throughout kernel context restoration.
+        status |= 1 << 5; // SPIE=1: sret restores interrupt enable state.
         let mut context = Self {
             x: [0; 32],
             sstatus: status,
