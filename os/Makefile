@@ -39,7 +39,7 @@ run: build
 		-device loader,file=$(KERNEL_BIN),addr=$(KERNEL_ENTRY_PA)
 
 verify: build
-	python3 ../lab4/verify.py
+	python3 ../lab5/verify.py
 
 disasm: kernel
 	$(OBJDUMP) -d $(KERNEL_ELF)
