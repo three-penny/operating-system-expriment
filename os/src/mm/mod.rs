@@ -4,7 +4,7 @@ mod frame_allocator;
 mod page_table;
 mod memory_set;
 pub use memory_set::{MemorySet, MapPermission, KERNEL_SPACE, remap_test};
-pub use page_table::{PageTable, PageTableEntry, PTEFlags};
+pub use page_table::{PageTable, PageTableEntry, PTEFlags, translated_byte_buffer};
 pub use address::*;
 pub use frame_allocator::{frame_alloc, FrameTracker, available_frames};
 pub fn init() {

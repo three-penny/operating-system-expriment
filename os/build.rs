@@ -31,7 +31,7 @@ fn insert_app_data(app_dir: &Path, target_dir: &Path, out_dir: &Path) -> Result<
             "no user applications found",
         ));
     }
-    assert!(apps.len() <= 4, "lab4 supports at most four applications");
+    assert!(apps.len() <= 16, "supports at most 16 applications");
 
     let mut output = File::create(out_dir.join("link_app.S"))?;
     writeln!(
@@ -40,7 +40,7 @@ fn insert_app_data(app_dir: &Path, target_dir: &Path, out_dir: &Path) -> Result<
         apps.len()
     )?;
     for index in 0..apps.len() {
-        let binary = target_dir.join(format!("{}.bin", apps[index]));
+        let binary = target_dir.join(&apps[index]);
         println!("cargo:rerun-if-changed={}", binary.display());
         if !binary.is_file() {
             return Err(std::io::Error::new(
@@ -53,7 +53,7 @@ fn insert_app_data(app_dir: &Path, target_dir: &Path, out_dir: &Path) -> Result<
         }
         let size = fs::metadata(&binary)?.len();
         assert!(
-            (1..=0x20000).contains(&size),
+            (1..=0x100000).contains(&size),
             "invalid application image size: {size}"
         );
         writeln!(output, "    .quad app_{index}_start")?;
@@ -61,7 +61,7 @@ fn insert_app_data(app_dir: &Path, target_dir: &Path, out_dir: &Path) -> Result<
     writeln!(output, "    .quad app_{}_end", apps.len() - 1)?;
 
     for (index, app) in apps.iter().enumerate() {
-        let binary = target_dir.join(format!("{app}.bin"));
+        let binary = target_dir.join(app);
         let escaped = binary
             .to_string_lossy()
             .replace('\\', "\\\\")

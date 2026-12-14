@@ -1,22 +1,8 @@
-const FD_STDOUT: usize = 1;
-
-pub fn sys_write(fd: usize, buffer: *const u8, len: usize) -> isize {
-    if fd != FD_STDOUT {
-        panic!("Unsupported file descriptor in sys_write: {fd}");
-    }
-    if len == 0 {
-        return 0;
-    }
-    let buffer_start = buffer as usize;
-    let buffer_end = buffer_start
-        .checked_add(len)
-        .expect("sys_write buffer address overflow");
-    assert!(
-        crate::loader::is_user_buffer(crate::task::current_task_id(), buffer_start, buffer_end),
-        "sys_write buffer is outside application memory and user stack"
-    );
-    let bytes = unsafe { core::slice::from_raw_parts(buffer, len) };
-    let text = core::str::from_utf8(bytes).unwrap_or("<invalid UTF-8>");
-    print!("{text}");
+use crate::{mm::translated_byte_buffer, task::current_user_token, sbi::console_putchar};
+pub fn sys_write(fd: usize, buf: *const u8, len: usize) -> isize {
+    if fd != 1 { return -1; }
+    let Some(buffers) = translated_byte_buffer(current_user_token(), buf, len) else { return -1; };
+    // Write bytes directly: a UTF-8 character may straddle a page boundary.
+    for bytes in buffers { for byte in bytes { console_putchar(*byte as usize); } }
     len as isize
 }

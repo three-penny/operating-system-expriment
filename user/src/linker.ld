@@ -1,7 +1,7 @@
 OUTPUT_ARCH(riscv)
 ENTRY(_start)
 
-BASE_ADDRESS = 0x80400000;
+BASE_ADDRESS = 0x0;
 
 SECTIONS
 {
@@ -27,7 +27,6 @@ SECTIONS
         *(.sbss .sbss.*)
         end_bss = .;
     }
-    ASSERT(end_bss <= BASE_ADDRESS + 0x20000, "application exceeds its 128 KiB slot")
     /DISCARD/ : {
         *(.eh_frame)
         *(.debug*)

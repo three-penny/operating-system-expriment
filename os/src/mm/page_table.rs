@@ -110,3 +110,26 @@ pub fn page_table_test() {
     assert_eq!(available_frames(), before);
     println!("page_table_test passed! Sv39 map/translate/unmap/remap and frame reclamation");
 }
+
+/// Validate the entire user read range before returning physical slices.
+/// Kernel interrupts are disabled; the current task owns these mappings.
+pub fn translated_byte_buffer(token: usize, ptr: *const u8, len: usize) -> Option<Vec<&'static [u8]>> {
+    use super::VirtAddr;
+    use crate::config::{PAGE_SIZE, MEMORY_END};
+    if len > MEMORY_END - 0x80000000 { return None; }
+    let mut start = ptr as usize;
+    let end = start.checked_add(len)?;
+    let table = unsafe { PageTable::from_token(token) };
+    let mut result = Vec::new();
+    while start < end {
+        let va = VirtAddr(start);
+        if !va.canonical() { return None; }
+        let pte = table.translate(va.floor())?;
+        if !pte.flags().contains(PTEFlags::U | PTEFlags::R) { return None; }
+        let count = (PAGE_SIZE - va.page_offset()).min(end-start);
+        let address = (pte.ppn().0 << 12) + va.page_offset();
+        result.push(unsafe { core::slice::from_raw_parts(address as *const u8, count) });
+        start += count;
+    }
+    Some(result)
+}

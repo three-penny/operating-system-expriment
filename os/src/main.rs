@@ -40,7 +40,8 @@ pub extern "C" fn rust_main() -> ! {
     println!("[Kernel] Hello, world!");
     println!("[kernel] Lab6 memory management | 24301048 余欣泽");
     mm::init();
-    // Memory subsystem bring-up: fixed lab5 app slots overlap the 3 MiB heap.
-    // Resume applications only after ELF address spaces are integrated.
-    sbi::shutdown();
+    trap::init();
+    trap::enable_timer_interrupt();
+    timer::set_next_trigger();
+    task::run_first_task();
 }
