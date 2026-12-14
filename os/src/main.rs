@@ -10,6 +10,7 @@ mod config;
 mod lang_items;
 mod loader;
 mod mm;
+mod sync;
 mod sbi;
 mod syscall;
 mod task;
