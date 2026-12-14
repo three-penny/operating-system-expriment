@@ -1,11 +1,15 @@
 #![no_std]
 #![no_main]
+#![feature(alloc_error_handler)]
+
+extern crate alloc;
 
 #[macro_use]
 mod console;
 mod config;
 mod lang_items;
 mod loader;
+mod mm;
 mod sbi;
 mod syscall;
 mod task;
@@ -33,10 +37,9 @@ fn clear_bss() {
 pub extern "C" fn rust_main() -> ! {
     clear_bss();
     println!("[Kernel] Hello, world!");
-    println!("[kernel] Lab5 preemptive OS | 24301048 余欣泽");
-    trap::init();
-    loader::load_apps();
-    trap::enable_timer_interrupt();
-    timer::set_next_trigger();
-    task::run_first_task();
+    println!("[kernel] Lab6 memory management | 24301048 余欣泽");
+    mm::init();
+    // Memory subsystem bring-up: fixed lab5 app slots overlap the 3 MiB heap.
+    // Resume applications only after ELF address spaces are integrated.
+    sbi::shutdown();
 }
