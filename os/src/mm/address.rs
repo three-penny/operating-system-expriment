@@ -82,6 +82,7 @@ pub struct SimpleRange<T> { start: T, end: T }
 impl<T: Copy + PartialOrd> SimpleRange<T> {
     pub fn new(start: T, end: T) -> Self { assert!(start <= end); Self { start, end } }
     pub fn get_start(self) -> T { self.start }
+    #[allow(dead_code)]
     pub fn get_end(self) -> T { self.end }
 }
 pub struct SimpleRangeIterator<T> { current: T, end: T }
