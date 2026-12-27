@@ -37,3 +37,41 @@ pub extern "C" fn _start() -> ! {
 fn main() -> i32 {
     panic!("Cannot find main!");
 }
+
+pub fn read(fd: usize, buf: &mut [u8]) -> isize {
+    syscall::sys_read(fd, buf)
+}
+
+pub fn getpid() -> isize {
+    syscall::sys_getpid()
+}
+
+pub fn fork() -> isize {
+    syscall::sys_fork()
+}
+
+pub fn exec(path: &str) -> isize {
+    syscall::sys_exec(path)
+}
+
+pub fn wait(exit_code: &mut i32) -> isize {
+    loop {
+        match syscall::sys_waitpid(-1, exit_code as *mut _) {
+            -2 => {
+                yield_();
+            }
+            exit_pid => return exit_pid,
+        }
+    }
+}
+
+pub fn waitpid(pid: usize, exit_code: &mut i32) -> isize {
+    loop {
+        match syscall::sys_waitpid(pid as isize, exit_code as *mut _) {
+            -2 => {
+                yield_();
+            }
+            exit_pid => return exit_pid,
+        }
+    }
+}
