@@ -1,3 +1,4 @@
+#![feature(alloc_error_handler)]
 #![no_std]
 #![feature(linkage)]
 
@@ -17,6 +18,13 @@ pub fn yield_() -> isize {
     sys_yield()
 }
 
+pub fn sleep(period_ms: usize) {
+    let start = get_time() as usize;
+    while (get_time() as usize).wrapping_sub(start) < period_ms {
+        yield_();
+    }
+}
+
 pub fn write(fd: usize, buffer: &[u8]) -> isize {
     sys_write(fd, buffer)
 }
@@ -28,6 +36,7 @@ pub fn exit(exit_code: i32) -> isize {
 #[unsafe(no_mangle)]
 #[unsafe(link_section = ".text.entry")]
 pub extern "C" fn _start() -> ! {
+    init_heap();
     exit(main());
     panic!("user exit syscall returned");
 }
@@ -74,4 +83,26 @@ pub fn waitpid(pid: usize, exit_code: &mut i32) -> isize {
             exit_pid => return exit_pid,
         }
     }
+}
+
+use buddy_system_allocator::LockedHeap;
+
+const USER_HEAP_SIZE: usize = 16 * 1024;
+static mut HEAP_SPACE: [u8; USER_HEAP_SIZE] = [0; USER_HEAP_SIZE];
+
+#[global_allocator]
+static HEAP: LockedHeap = LockedHeap::empty();
+
+fn init_heap() {
+    unsafe {
+        HEAP.lock().init(
+            core::ptr::addr_of_mut!(HEAP_SPACE) as usize,
+            USER_HEAP_SIZE,
+        );
+    }
+}
+
+#[alloc_error_handler]
+fn handle_alloc_error(layout: core::alloc::Layout) -> ! {
+    panic!("Heap allocation error, layout = {:?}", layout);
 }

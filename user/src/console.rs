@@ -1,8 +1,15 @@
 use core::fmt::{self, Write};
 
-use crate::write;
+use crate::{read, write};
 
+const STDIN: usize = 0;
 const STDOUT: usize = 1;
+
+pub fn getchar() -> u8 {
+    let mut c = [0u8; 1];
+    assert_eq!(read(STDIN, &mut c), 1);
+    c[0]
+}
 
 struct Stdout;
 
