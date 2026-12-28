@@ -23,9 +23,10 @@ pub fn set_next_trigger() {
 }
 
 pub fn record_interrupt(task_id: usize) {
-    INTERRUPTS[task_id].fetch_add(1, Ordering::Relaxed);
+    if let Some(count) = INTERRUPTS.get(task_id) { count.fetch_add(1, Ordering::Relaxed); }
 }
 
+#[allow(dead_code)]
 pub fn print_statistics(num_app: usize) {
     for (id, count) in INTERRUPTS.iter().enumerate().take(num_app) {
         println!("[timer] task {} interrupts = {}", id, count.load(Ordering::Relaxed));

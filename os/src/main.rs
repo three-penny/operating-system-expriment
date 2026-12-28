@@ -38,10 +38,12 @@ fn clear_bss() {
 pub extern "C" fn rust_main() -> ! {
     clear_bss();
     println!("[Kernel] Hello, world!");
-    println!("[kernel] Lab6 memory management | 24301048 余欣泽");
+    println!("[kernel] Lab7 process management | 24301048 余欣泽");
     mm::init();
     trap::init();
     trap::enable_timer_interrupt();
     timer::set_next_trigger();
-    task::run_first_task();
+    loader::list_apps();
+    task::start_init();
+    task::run_tasks();
 }

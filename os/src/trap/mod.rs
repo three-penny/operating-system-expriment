@@ -32,7 +32,7 @@ pub fn trap_handler() -> ! {
             Exception::InstructionFault | Exception::InstructionPageFault | Exception::IllegalInstruction) => {
             println!("[kernel] task {} fault {:?}, stval={:#x}, sepc={:#x}; terminated",
                 current_task_id(), cause, stval::read(), current_trap_cx().sepc);
-            exit_current_and_run_next();
+            exit_current_and_run_next(-2);
         }
         _ => panic!("unsupported trap {:?}", cause),
     }
