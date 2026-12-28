@@ -98,6 +98,25 @@ impl MemorySet {
         }
         set
     }
+    pub fn copy_user(&self) -> Self {
+        let mut child = Self::new_bare();
+        child.map_trampoline();
+        for area in &self.areas {
+            assert!(area.map_type == MapType::Framed);
+            let mut cloned = MapArea {
+                vpn_range: area.vpn_range, data_frames: BTreeMap::new(),
+                map_type: MapType::Framed, map_perm: area.map_perm,
+            };
+            cloned.map(&mut child.page_table);
+            for (vpn, src) in &area.data_frames {
+                let dst = cloned.data_frames[vpn].ppn;
+                assert_ne!(dst, src.ppn);
+                unsafe { dst.get_bytes_array().copy_from_slice(src.ppn.get_bytes_array()); }
+            }
+            child.areas.push(cloned);
+        }
+        child
+    }
     pub fn from_elf(data: &[u8]) -> (Self, usize, usize) {
         let elf = xmas_elf::ElfFile::new(data).expect("invalid ELF");
         assert_eq!(elf.header.pt1.magic, [0x7f, b'E', b'L', b'F']);

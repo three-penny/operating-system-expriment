@@ -1,64 +1,58 @@
 mod context;
+mod manager;
+mod pid;
+mod processor;
 mod switch;
 mod task;
+use crate::trap::TrapContext;
+use alloc::sync::Arc;
 pub use context::TaskContext;
-use task::{TaskControlBlock, TaskStatus};
-use switch::__switch;
-use crate::{loader::{get_num_app, get_app_data}, sync::UPSafeCell, trap::TrapContext};
-use alloc::vec::Vec;
 use lazy_static::lazy_static;
-struct TaskManager { inner: UPSafeCell<TaskManagerInner> }
-struct TaskManagerInner { tasks: Vec<TaskControlBlock>, current: usize }
+pub use manager::add_task;
+pub use processor::{current_task, run_tasks};
+pub use task::{State, Task};
+
 lazy_static! {
-    static ref TASK_MANAGER: TaskManager = {
-        let mut tasks = Vec::new();
-        for id in 0..get_num_app() { tasks.push(TaskControlBlock::new(get_app_data(id), id)); }
-        TaskManager { inner: unsafe { UPSafeCell::new(TaskManagerInner { tasks, current: 0 }) } }
-    };
+    static ref INIT: Arc<Task> = Task::new(crate::loader::by_name("initproc").unwrap());
 }
-pub fn run_first_task() -> ! {
-    let next = {
-        let mut inner = TASK_MANAGER.inner.exclusive_access();
-        inner.tasks[0].task_status = TaskStatus::Running;
-        &inner.tasks[0].task_cx as *const TaskContext
-    };
+pub fn start_init() {
+    println!("[kernel] starting initproc, PID={}", INIT.stack.pid);
+    add_task(INIT.clone());
+}
+pub fn current_task_id() -> usize {
+    current_task().stack.pid
+}
+pub fn current_user_token() -> usize {
+    current_task().inner.exclusive_access().memory().token()
+}
+pub fn current_trap_cx() -> &'static mut TrapContext {
+    let ptr = current_task().inner.exclusive_access().trap() as *mut TrapContext;
+    // No references to the trap frame survive a system call or an exec.
+    unsafe { &mut *ptr }
+}
+pub fn suspend_current_and_run_next() {
+    let task = processor::take_current();
+    let mut inner = task.inner.exclusive_access();
+    inner.state = State::Ready;
+    let cx = &mut inner.cx as *mut TaskContext;
+    drop(inner);
+    add_task(task);
+    processor::schedule(cx);
+}
+pub fn exit_current_and_run_next(code: i32) -> ! {
+    let task = processor::take_current();
+    assert!(!Arc::ptr_eq(&task, &INIT), "initproc exited");
+    let mut inner = task.inner.exclusive_access();
+    inner.state = State::Zombie;
+    inner.exit_code = code;
+    inner.space.take();
+    for child in inner.children.drain(..) {
+        child.inner.exclusive_access().parent = Arc::downgrade(&INIT);
+        INIT.inner.exclusive_access().children.push(child);
+    }
+    drop(inner);
+    drop(task);
     let mut unused = TaskContext::zero_init();
-    unsafe { __switch(&mut unused, next); }
+    processor::schedule(&mut unused);
     unreachable!()
 }
-pub fn current_task_id() -> usize { TASK_MANAGER.inner.exclusive_access().current }
-pub fn current_user_token() -> usize {
-    let inner = TASK_MANAGER.inner.exclusive_access();
-    inner.tasks[inner.current].memory_set.token()
-}
-// Trap context is exclusively accessed by this task while kernel interrupts are off.
-pub fn current_trap_cx() -> &'static mut TrapContext {
-    let ppn = {
-        let inner = TASK_MANAGER.inner.exclusive_access(); inner.tasks[inner.current].trap_cx_ppn
-    };
-    unsafe { ppn.get_mut() }
-}
-fn schedule(status: TaskStatus) {
-    let mut inner = TASK_MANAGER.inner.exclusive_access();
-    let current = inner.current;
-    inner.tasks[current].task_status = status;
-    let count = inner.tasks.len();
-    let next = (1..=count).map(|n| (current+n)%count).find(|&id| inner.tasks[id].task_status == TaskStatus::Ready);
-    if let Some(next) = next {
-        inner.tasks[next].task_status = TaskStatus::Running;
-        inner.current = next;
-        if current == next { return; }
-        let old = &mut inner.tasks[current].task_cx as *mut TaskContext;
-        let new = &inner.tasks[next].task_cx as *const TaskContext;
-        drop(inner);
-        unsafe { __switch(old, new); }
-    } else {
-        assert!(inner.tasks.iter().all(|t| t.task_status == TaskStatus::Exited));
-        drop(inner);
-        crate::timer::print_statistics(count);
-        println!("[kernel] All applications completed!");
-        crate::sbi::shutdown();
-    }
-}
-pub fn suspend_current_and_run_next() { schedule(TaskStatus::Ready); }
-pub fn exit_current_and_run_next() -> ! { schedule(TaskStatus::Exited); unreachable!() }
