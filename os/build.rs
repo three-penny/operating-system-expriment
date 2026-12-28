@@ -60,6 +60,12 @@ fn insert_app_data(app_dir: &Path, target_dir: &Path, out_dir: &Path) -> Result<
     }
     writeln!(output, "    .quad app_{}_end", apps.len() - 1)?;
 
+    writeln!(output, ".global _app_names\n_app_names:")?;
+    for name in &apps {
+        assert!(name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'));
+        writeln!(output, "    .asciz \"{name}\"")?;
+    }
+    writeln!(output, ".balign 8")?;
     for (index, app) in apps.iter().enumerate() {
         let binary = target_dir.join(app);
         let escaped = binary
