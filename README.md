@@ -2,7 +2,7 @@
 
 学号：24301048　姓名：余欣泽
 
-本分支从实验六的 e734d96 基线继续，按名称装载应用，实现 PID、内核栈、进程控制块、就绪队列、fork、exec、waitpid、退出与孤儿回收。所有改动分阶段提交；推送后以 GitHub lab7 分支为准。
+lab7 从实验六的最后一次提交 9b20ae9 创建。实验七先实现用户态系统调用、初始进程、Shell 和标准输入，随后按名称装载应用，实现 PID 分配、内核栈、进程控制块和就绪队列，并通过 fork、exec 和 waitpid 完成进程创建、执行与回收。
 
 ## 编译和运行
 
@@ -20,4 +20,4 @@ make verify 在 QEMU 中检查父子进程地址隔离、waitpid 退出码、ini
 
 ## Git
 
-分支为 lab7，远程仓库为 https://github.com/three-penny/operating-system-expriment.git。每个阶段的提交说明带学号 24301048 和姓名 余欣泽。用 git log --oneline 查看提交，用 git reflog show lab7 查看本地引用变动。
+GitHub 分支为 [lab7](https://github.com/three-penny/operating-system-expriment/commits/lab7/)。在实验工作目录中运行 git log --oneline 查看提交，运行 git reflog show origin/lab7 查看该目录记录的远程跟踪分支变动。
